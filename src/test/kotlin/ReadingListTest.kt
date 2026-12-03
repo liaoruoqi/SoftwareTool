@@ -1,0 +1,39 @@
+package org.example
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class ReadingListTest {
+    private class MemoryRepository : Repository {
+        var data = emptyList<Book>()
+
+        override fun load() = data
+
+        override fun save(books: List<Book>) {
+            data = books
+        }
+    }
+
+    @Test fun addsSearchesAndFinishesBooks() {
+        val app = ReadingList(MemoryRepository())
+        val book = app.add("Kotlin in Action", "Dmitry", setOf("kotlin", "programming"))
+        assertEquals(1, app.search("ACTION").size)
+        app.finish(book.id)
+        assertEquals(Status.FINISHED, app.list().single().status)
+        assertEquals(1, app.stats()[Status.FINISHED])
+    }
+
+    @Test fun rejectsBlankAndDuplicateBooks() {
+        val app = ReadingList(MemoryRepository())
+        assertFailsWith<IllegalArgumentException> { app.add(" ", "Author") }
+        app.add("Book", "Author")
+        assertFailsWith<IllegalArgumentException> { app.add("book", "author") }
+    }
+
+    @Test fun tagsAreUniqueAndSorted() {
+        val book = ReadingList(MemoryRepository()).add("Book", "Author", setOf("z", "a", "a"))
+        assertTrue(book.tags.toList() == listOf("a", "z"))
+    }
+}

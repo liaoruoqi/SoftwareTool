@@ -1,0 +1,147 @@
+package org.example
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.LocalDate
+
+@Serializable
+enum class Status { WANT_TO_READ, READING, FINISHED }
+
+@Serializable
+data class Book(
+    val id: Long,
+    val title: String,
+    val author: String,
+    val tags: Set<String>,
+    val status: Status,
+    val added: String,
+)
+
+interface Repository {
+    fun load(): List<Book>
+
+    fun save(books: List<Book>)
+}
+
+class JsonRepository(
+    private val path: Path,
+) : Repository {
+    private val json = Json { prettyPrint = true }
+
+    override fun load(): List<Book> = if (Files.exists(path)) json.decodeFromString(Files.readString(path)) else emptyList()
+
+    override fun save(books: List<Book>) {
+        path.toAbsolutePath().parent?.let(Files::createDirectories)
+        val temp = path.resolveSibling("${path.fileName}.tmp")
+        Files.writeString(temp, json.encodeToString(books))
+        try {
+            Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+        } catch (
+            _: java.nio.file.AtomicMoveNotSupportedException,
+        ) {
+            Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+
+class ReadingList(
+    private val repository: Repository,
+) {
+    private val books = repository.load().associateByTo(sortedMapOf()) { it.id }
+    private var nextId = (books.lastKeyOrNull() ?: 0L) + 1
+
+    fun add(
+        title: String,
+        author: String,
+        tags: Set<String> = emptySet(),
+    ): Book {
+        require(title.isNotBlank() && author.isNotBlank()) { "title and author are required" }
+        require(
+            books.values.none { it.title.equals(title.trim(), true) && it.author.equals(author.trim(), true) },
+        ) { "book already exists" }
+        val book =
+            Book(
+                nextId++,
+                title.trim(),
+                author.trim(),
+                tags.map(String::trim).filter(String::isNotEmpty).toSortedSet(),
+                Status.WANT_TO_READ,
+                LocalDate.now().toString(),
+            )
+        books[book.id] = book
+        persist()
+        return book
+    }
+
+    fun list() = books.values.toList()
+
+    fun search(query: String): List<Book> {
+        require(query.isNotBlank()) { "query cannot be blank" }
+        val q = query.trim().lowercase()
+        return books.values.filter {
+            it.title.lowercase().contains(q) ||
+                it.author.lowercase().contains(q) ||
+                it.tags.any { t -> t.lowercase().contains(q) }
+        }
+    }
+
+    fun finish(id: Long) {
+        val b = books[id] ?: error("unknown id $id")
+        books[id] = b.copy(status = Status.FINISHED)
+        persist()
+    }
+
+    fun stats() = Status.entries.associateWith { s -> books.values.count { it.status == s } }
+
+    private fun persist() = repository.save(books.values.toList())
+
+    private fun <K, V> Map<K, V>.lastKeyOrNull(): K? = if (isEmpty()) null else (this as? java.util.SortedMap<K, V>)?.lastKey()
+}
+
+fun main(args: Array<String>) {
+    val app = ReadingList(JsonRepository(Path.of("reading-list.json")))
+    try {
+        require(args.isNotEmpty()) { "usage: add <title> <author> [tags] | list | search <query> | finish <id> | stats | help" }
+        val output =
+            when (args[0]) {
+                "add" -> {
+                    require(args.size >= 3)
+                    "Added #${app.add(
+                        args[1],
+                        args[2],
+                        args
+                            .getOrNull(3)
+                            ?.split(',')
+                            ?.toSet()
+                            .orEmpty(),
+                    ).id}"
+                }
+                "list" ->
+                    app
+                        .list()
+                        .joinToString("\n") {
+                            "#${it.id} [${it.status}] ${it.title} — ${it.author} ${it.tags}"
+                        }.ifEmpty { "Reading list is empty." }
+                "search" ->
+                    app
+                        .search(args.getOrNull(1) ?: error("search requires query"))
+                        .joinToString("\n") {
+                            "#${it.id} ${it.title} — ${it.author}"
+                        }.ifEmpty { "No matches." }
+                "finish" -> {
+                    app.finish(args.getOrNull(1)?.toLongOrNull() ?: error("finish requires numeric id"))
+                    "Finished."
+                }
+                "stats" -> app.stats().entries.joinToString("\n") { "${it.key}: ${it.value}" }
+                "help" -> "Commands: add, list, search, finish, stats, help"
+                else -> error("unknown command ${args[0]}")
+            }
+        println(output)
+    } catch (e: Exception) {
+        System.err.println("Error: ${e.message}")
+        kotlin.system.exitProcess(2)
+    }
+}
