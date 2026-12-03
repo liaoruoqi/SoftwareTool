@@ -11,6 +11,7 @@ A Kotlin command-line reading list with JSON persistence. JDK 21 required.
 ```
 
 On Windows use `gradlew.bat`. Coverage report: `build/reports/kover/html/index.html`.
+The current clean run completed successfully: `build`, `test`, `koverHtmlReport`, and `ktlintCheck` passed (3 tests).
 
 ## Commands
 
@@ -25,3 +26,7 @@ The CLI delegates to a domain service and a repository interface. A `TreeMap` pr
 ## Branching and academic integrity
 
 Keep `main` stable. Work on short-lived `feature/*` branches and merge through pull requests after checks pass. Record decisions and progress in `PROJECT_LOG.md` as work happens; never reconstruct a fake history. AI assistance was used; review the code and disclose assistance according to course rules.
+
+## Sources
+
+The project uses Kotlin, kotlinx.serialization, Gradle, JUnit 5, Kover, and ktlint. Consult their official documentation when changing tool configuration.
