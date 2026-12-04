@@ -15,7 +15,7 @@ The current clean run completed successfully: `build`, `test`, `koverHtmlReport`
 
 ## Commands
 
-`add <title> <author> [tag1,tag2]`, `list`, `search <query>`, `finish <id>`, `stats`, `help`.
+`add <title> <author> [tag1,tag2]`, `list`, `search <query>`, `finish <id>`, `remove <id>`, `stats`, `help`.
 
 The CLI validates arguments and reports invalid input with a nonzero exit code. Data is stored in `reading-list.json` in the current directory.
 

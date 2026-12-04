@@ -94,6 +94,11 @@ class ReadingList(
         persist()
     }
 
+    fun remove(id: Long) {
+        require(books.remove(id) != null) { "unknown id $id" }
+        persist()
+    }
+
     fun stats() = Status.entries.associateWith { s -> books.values.count { it.status == s } }
 
     private fun persist() = repository.save(books.values.toList())
@@ -104,7 +109,9 @@ class ReadingList(
 fun main(args: Array<String>) {
     val app = ReadingList(JsonRepository(Path.of("reading-list.json")))
     try {
-        require(args.isNotEmpty()) { "usage: add <title> <author> [tags] | list | search <query> | finish <id> | stats | help" }
+        require(
+            args.isNotEmpty(),
+        ) { "usage: add <title> <author> [tags] | list | search <query> | finish <id> | remove <id> | stats | help" }
         val output =
             when (args[0]) {
                 "add" -> {
@@ -135,8 +142,12 @@ fun main(args: Array<String>) {
                     app.finish(args.getOrNull(1)?.toLongOrNull() ?: error("finish requires numeric id"))
                     "Finished."
                 }
+                "remove" -> {
+                    app.remove(args.getOrNull(1)?.toLongOrNull() ?: error("remove requires numeric id"))
+                    "Removed."
+                }
                 "stats" -> app.stats().entries.joinToString("\n") { "${it.key}: ${it.value}" }
-                "help" -> "Commands: add, list, search, finish, stats, help"
+                "help" -> "Commands: add, list, search, finish, remove, stats, help"
                 else -> error("unknown command ${args[0]}")
             }
         println(output)
