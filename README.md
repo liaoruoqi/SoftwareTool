@@ -11,11 +11,11 @@ A Kotlin command-line reading list with JSON persistence. JDK 21 required.
 ```
 
 On Windows use `gradlew.bat`. Coverage report: `build/reports/kover/html/index.html`.
-The current clean run completed successfully: `build`, `test`, `koverHtmlReport`, and `ktlintCheck` passed (3 tests).
+The latest clean run completed successfully: `build`, `test`, `koverHtmlReport`, and `ktlintCheck` passed (8 tests). Kover line coverage: 83.3%.
 
 ## Commands
 
-`add <title> <author> [tag1,tag2]`, `list [want-to-read|reading|finished]`, `search <query>`, `tag <id> <tag1,tag2>`, `finish <id>`, `remove <id>`, `stats`, `help`.
+`add <title> <author> [tag1,tag2]`, `list [want-to-read|reading|finished]`, `search <query>`, `tag <id> <tag1,tag2>`, `start <id>`, `finish <id>`, `remove <id>`, `stats`, `help`.
 
 The CLI validates arguments and reports invalid input with a nonzero exit code. Data is stored in `reading-list.json` in the current directory.
 

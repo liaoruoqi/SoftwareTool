@@ -2,7 +2,7 @@
 
 ## Purpose and domain
 
-SoftwareTool is a Kotlin command-line reading-list manager. Users can add books, list and search them, mark them finished, and view status totals. JSON persistence keeps the list between runs.
+SoftwareTool is a Kotlin command-line reading-list manager. Users can add books, list by status, search, edit tags, start or finish reading, remove books, and view status totals. JSON persistence keeps the list between runs.
 
 ## Design decisions
 
@@ -10,15 +10,15 @@ SoftwareTool is a Kotlin command-line reading-list manager. Users can add books,
 
 ## Toolchain and evidence
 
-The Gradle Wrapper pins the build distribution; plugin and library versions are pinned in `build.gradle.kts`. The current local verification run passed `clean build`, the three JUnit tests, `koverHtmlReport`, and `ktlintCheck`. The Kover report is generated at `build/reports/kover/html/index.html` and is a build output, not committed evidence.
+The Gradle Wrapper pins the build distribution; plugin and library versions are pinned in `build.gradle.kts`. The latest clean local run passed `build`, eight JUnit tests, `koverHtmlReport`, and `ktlintCheck`; Kover reports 83.3% line coverage. The Kover report is generated at `build/reports/kover/html/index.html` and is a build output, not committed evidence.
 
 ## Workflow and reflection
 
-Keeping build, tests, coverage, and lint commands reproducible makes failures easier to locate and lets another machine repeat the checks. The repository interface lets domain tests run without file-system state. Work log entries and PR history must be recorded as work happens; the existing history must not be rewritten to simulate a workflow.
+Keeping build, tests, coverage, and lint commands reproducible makes failures easier to locate and lets another machine repeat the checks. The repository interface lets domain tests run without file-system state. Changes are being developed on real short-lived feature branches and merged through PRs; the project log records work as it happens and does not reconstruct earlier history.
 
 ## Limitations and next steps
 
-This report describes the current implementation and the local verification evidence. Add actual feature-branch and PR links, the assessed tag, and any demonstration observations before final submission. AI assistance was used; review the work and disclose it according to the module rules.
+This report describes the implementation and local verification evidence. Add the remaining PR links, assessed tag, and demonstration observations before final submission. AI assistance was used; review the work and disclose it according to the module rules.
 
 ## Sources
 

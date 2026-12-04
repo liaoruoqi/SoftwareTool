@@ -74,4 +74,39 @@ class ReadingListTest {
         assertEquals(app.list(), repository.data)
         assertFailsWith<IllegalStateException> { app.updateTags(99, setOf("tag")) }
     }
+
+    @Test fun startsReadingAndUpdatesStatusCounts() {
+        val repository = MemoryRepository()
+        val app = ReadingList(repository)
+        val book = app.add("Book", "Author")
+
+        app.start(book.id)
+
+        assertEquals(Status.READING, app.list().single().status)
+        assertEquals(1, app.stats()[Status.READING])
+        assertEquals(app.list(), repository.data)
+        assertFailsWith<IllegalStateException> { app.start(99) }
+    }
+
+    @Test fun commandParserRunsCommandsAndRejectsInvalidInput() {
+        val app = ReadingList(MemoryRepository())
+        val add = executeCommand(arrayOf("add", "CLI Book", "Ada", "z,a"), app)
+        assertEquals("Added #1", add)
+        assertTrue(executeCommand(arrayOf("list"), app).contains("CLI Book"))
+        assertTrue(executeCommand(arrayOf("search", "cli"), app).contains("CLI Book"))
+        assertEquals("Tags updated.", executeCommand(arrayOf("tag", "1", "tools,kotlin"), app))
+        assertEquals("Started reading.", executeCommand(arrayOf("start", "1"), app))
+        assertTrue(executeCommand(arrayOf("list", "reading"), app).contains("CLI Book"))
+        assertEquals("Finished.", executeCommand(arrayOf("finish", "1"), app))
+        assertTrue(executeCommand(arrayOf("stats"), app).contains("FINISHED: 1"))
+        assertEquals("Commands: add, list [status], search, tag, start, finish, remove, stats, help", executeCommand(arrayOf("help"), app))
+        assertEquals("Removed.", executeCommand(arrayOf("remove", "1"), app))
+        assertEquals("Reading list is empty.", executeCommand(arrayOf("list"), app))
+        assertEquals("No matches.", executeCommand(arrayOf("search", "missing"), app))
+
+        assertFailsWith<IllegalArgumentException> { executeCommand(emptyArray(), app) }
+        assertFailsWith<IllegalArgumentException> { executeCommand(arrayOf("add", "only-title"), app) }
+        assertFailsWith<IllegalStateException> { executeCommand(arrayOf("list", "invalid"), app) }
+        assertFailsWith<IllegalStateException> { executeCommand(arrayOf("unknown"), app) }
+    }
 }
