@@ -36,4 +36,16 @@ class ReadingListTest {
         val book = ReadingList(MemoryRepository()).add("Book", "Author", setOf("z", "a", "a"))
         assertTrue(book.tags.toList() == listOf("a", "z"))
     }
+
+    @Test fun removesBookAndRejectsUnknownId() {
+        val repository = MemoryRepository()
+        val app = ReadingList(repository)
+        val book = app.add("Book", "Author")
+
+        app.remove(book.id)
+
+        assertTrue(app.list().isEmpty())
+        assertTrue(repository.data.isEmpty())
+        assertFailsWith<IllegalArgumentException> { app.remove(book.id) }
+    }
 }
