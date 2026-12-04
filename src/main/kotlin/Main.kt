@@ -94,6 +94,15 @@ class ReadingList(
         persist()
     }
 
+    fun updateTags(
+        id: Long,
+        tags: Set<String>,
+    ) {
+        val book = books[id] ?: error("unknown id $id")
+        books[id] = book.copy(tags = tags.map(String::trim).filter(String::isNotEmpty).toSortedSet())
+        persist()
+    }
+
     fun remove(id: Long) {
         require(books.remove(id) != null) { "unknown id $id" }
         persist()
@@ -111,7 +120,9 @@ fun main(args: Array<String>) {
     try {
         require(
             args.isNotEmpty(),
-        ) { "usage: add <title> <author> [tags] | list [status] | search <query> | finish <id> | remove <id> | stats | help" }
+        ) {
+            "usage: add <title> <author> [tags] | list [status] | search <query> | tag <id> <tags> | finish <id> | remove <id> | stats | help"
+        }
         val output =
             when (args[0]) {
                 "add" -> {
@@ -142,12 +153,18 @@ fun main(args: Array<String>) {
                     app.finish(args.getOrNull(1)?.toLongOrNull() ?: error("finish requires numeric id"))
                     "Finished."
                 }
+                "tag" -> {
+                    val id = args.getOrNull(1)?.toLongOrNull() ?: error("tag requires numeric id")
+                    val tags = args.getOrNull(2)?.split(',')?.toSet() ?: error("tag requires comma-separated tags")
+                    app.updateTags(id, tags)
+                    "Tags updated."
+                }
                 "remove" -> {
                     app.remove(args.getOrNull(1)?.toLongOrNull() ?: error("remove requires numeric id"))
                     "Removed."
                 }
                 "stats" -> app.stats().entries.joinToString("\n") { "${it.key}: ${it.value}" }
-                "help" -> "Commands: add, list [status], search, finish, remove, stats, help"
+                "help" -> "Commands: add, list [status], search, tag, finish, remove, stats, help"
                 else -> error("unknown command ${args[0]}")
             }
         println(output)

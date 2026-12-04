@@ -60,4 +60,18 @@ class ReadingListTest {
         assertEquals(Status.WANT_TO_READ, app.list(Status.WANT_TO_READ).single().status)
         assertTrue(app.list(Status.READING).isEmpty())
     }
+
+    @Test fun replacesTagsAndPersistsSortedUniqueValues() {
+        val repository = MemoryRepository()
+        val app = ReadingList(repository)
+        val book = app.add("Book", "Author", setOf("old"))
+
+        app.updateTags(book.id, setOf("z", " a ", "a", ""))
+
+        val books = app.list()
+        val updatedTags = books.single().tags.toList()
+        assertEquals(listOf("a", "z"), updatedTags)
+        assertEquals(app.list(), repository.data)
+        assertFailsWith<IllegalStateException> { app.updateTags(99, setOf("tag")) }
+    }
 }
