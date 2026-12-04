@@ -11,6 +11,7 @@ Record real work sessions, decisions, checks, and next steps here as they occur.
 - Added tag replacement on `feature/edit-book-tags`; tags are trimmed, de-duplicated, sorted, and saved.
 - Added the `start <id>` transition on `feature/start-reading`; status totals and persistence are covered.
 - Extracted the CLI parser as a testable function and covered all commands and invalid input.
-- Verification on JDK 21: eight tests, Kover HTML report, and ktlint all passed after the latest implementation changes (83.3% line coverage).
+- Added a JUnit temporary-directory test for JSON save/reload, ID continuation, and tag ordering.
+- Verification on JDK 21: nine tests, Kover HTML report, and ktlint all passed after the latest implementation changes (93.1% line coverage).
 - Rehearsed the installed CLI distribution in a disposable directory and recorded observed outputs in `DEMO.md`; verified persistence across separate invocations.
 - Remaining: push branches 2–4, merge their PRs in order, record links, create the assessed tag/release, and export the final report PDF.

@@ -1,5 +1,7 @@
 package org.example
 
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -108,5 +110,21 @@ class ReadingListTest {
         assertFailsWith<IllegalArgumentException> { executeCommand(arrayOf("add", "only-title"), app) }
         assertFailsWith<IllegalStateException> { executeCommand(arrayOf("list", "invalid"), app) }
         assertFailsWith<IllegalStateException> { executeCommand(arrayOf("unknown"), app) }
+    }
+
+    @Test fun jsonRepositoryPersistsBooksBetweenInstances(
+        @TempDir tempDir: Path,
+    ) {
+        val path = tempDir.resolve("reading-list.json")
+        val firstRun = ReadingList(JsonRepository(path))
+        firstRun.add("Persistent book", "Author", setOf("z", "a"))
+
+        val nextRun = ReadingList(JsonRepository(path))
+        val persistedBooks = nextRun.list()
+        val persistedBook = persistedBooks.single()
+        assertEquals("Persistent book", persistedBook.title)
+        assertEquals(listOf("a", "z"), persistedBook.tags.toList())
+        val secondBook = nextRun.add("Second book", "Author")
+        assertEquals(2L, secondBook.id)
     }
 }
