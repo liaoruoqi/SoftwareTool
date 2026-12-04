@@ -76,7 +76,7 @@ class ReadingList(
         return book
     }
 
-    fun list() = books.values.toList()
+    fun list(status: Status? = null) = books.values.filter { status == null || it.status == status }
 
     fun search(query: String): List<Book> {
         require(query.isNotBlank()) { "query cannot be blank" }
@@ -111,7 +111,7 @@ fun main(args: Array<String>) {
     try {
         require(
             args.isNotEmpty(),
-        ) { "usage: add <title> <author> [tags] | list | search <query> | finish <id> | remove <id> | stats | help" }
+        ) { "usage: add <title> <author> [tags] | list [status] | search <query> | finish <id> | remove <id> | stats | help" }
         val output =
             when (args[0]) {
                 "add" -> {
@@ -128,7 +128,7 @@ fun main(args: Array<String>) {
                 }
                 "list" ->
                     app
-                        .list()
+                        .list(args.getOrNull(1)?.let(::parseStatus))
                         .joinToString("\n") {
                             "#${it.id} [${it.status}] ${it.title} — ${it.author} ${it.tags}"
                         }.ifEmpty { "Reading list is empty." }
@@ -147,7 +147,7 @@ fun main(args: Array<String>) {
                     "Removed."
                 }
                 "stats" -> app.stats().entries.joinToString("\n") { "${it.key}: ${it.value}" }
-                "help" -> "Commands: add, list, search, finish, remove, stats, help"
+                "help" -> "Commands: add, list [status], search, finish, remove, stats, help"
                 else -> error("unknown command ${args[0]}")
             }
         println(output)
@@ -156,3 +156,11 @@ fun main(args: Array<String>) {
         kotlin.system.exitProcess(2)
     }
 }
+
+private fun parseStatus(value: String): Status =
+    when (value.lowercase().replace('-', '_')) {
+        "want_to_read" -> Status.WANT_TO_READ
+        "reading" -> Status.READING
+        "finished" -> Status.FINISHED
+        else -> error("unknown status $value; use want-to-read, reading, or finished")
+    }

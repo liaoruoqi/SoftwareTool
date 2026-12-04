@@ -48,4 +48,16 @@ class ReadingListTest {
         assertTrue(repository.data.isEmpty())
         assertFailsWith<IllegalArgumentException> { app.remove(book.id) }
     }
+
+    @Test fun filtersBooksByStatus() {
+        val app = ReadingList(MemoryRepository())
+        val finished = app.add("Finished", "Author")
+        app.add("Unread", "Author")
+        app.finish(finished.id)
+
+        assertEquals(2, app.list().size)
+        assertEquals(finished.id, app.list(Status.FINISHED).single().id)
+        assertEquals(Status.WANT_TO_READ, app.list(Status.WANT_TO_READ).single().status)
+        assertTrue(app.list(Status.READING).isEmpty())
+    }
 }
