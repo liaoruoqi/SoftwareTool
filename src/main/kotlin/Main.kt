@@ -94,6 +94,12 @@ class ReadingList(
         persist()
     }
 
+    fun start(id: Long) {
+        val book = books[id] ?: error("unknown id $id")
+        books[id] = book.copy(status = Status.READING)
+        persist()
+    }
+
     fun updateTags(
         id: Long,
         tags: Set<String>,
@@ -118,59 +124,61 @@ class ReadingList(
 fun main(args: Array<String>) {
     val app = ReadingList(JsonRepository(Path.of("reading-list.json")))
     try {
-        require(
-            args.isNotEmpty(),
-        ) {
-            "usage: add <title> <author> [tags] | list [status] | search <query> | tag <id> <tags> | finish <id> | remove <id> | stats | help"
-        }
-        val output =
-            when (args[0]) {
-                "add" -> {
-                    require(args.size >= 3)
-                    "Added #${app.add(
-                        args[1],
-                        args[2],
-                        args
-                            .getOrNull(3)
-                            ?.split(',')
-                            ?.toSet()
-                            .orEmpty(),
-                    ).id}"
-                }
-                "list" ->
-                    app
-                        .list(args.getOrNull(1)?.let(::parseStatus))
-                        .joinToString("\n") {
-                            "#${it.id} [${it.status}] ${it.title} — ${it.author} ${it.tags}"
-                        }.ifEmpty { "Reading list is empty." }
-                "search" ->
-                    app
-                        .search(args.getOrNull(1) ?: error("search requires query"))
-                        .joinToString("\n") {
-                            "#${it.id} ${it.title} — ${it.author}"
-                        }.ifEmpty { "No matches." }
-                "finish" -> {
-                    app.finish(args.getOrNull(1)?.toLongOrNull() ?: error("finish requires numeric id"))
-                    "Finished."
-                }
-                "tag" -> {
-                    val id = args.getOrNull(1)?.toLongOrNull() ?: error("tag requires numeric id")
-                    val tags = args.getOrNull(2)?.split(',')?.toSet() ?: error("tag requires comma-separated tags")
-                    app.updateTags(id, tags)
-                    "Tags updated."
-                }
-                "remove" -> {
-                    app.remove(args.getOrNull(1)?.toLongOrNull() ?: error("remove requires numeric id"))
-                    "Removed."
-                }
-                "stats" -> app.stats().entries.joinToString("\n") { "${it.key}: ${it.value}" }
-                "help" -> "Commands: add, list [status], search, tag, finish, remove, stats, help"
-                else -> error("unknown command ${args[0]}")
-            }
-        println(output)
+        println(executeCommand(args, app))
     } catch (e: Exception) {
         System.err.println("Error: ${e.message}")
         kotlin.system.exitProcess(2)
+    }
+}
+
+internal fun executeCommand(
+    args: Array<String>,
+    app: ReadingList,
+): String {
+    require(args.isNotEmpty()) {
+        "usage: add <title> <author> [tags] | list [status] | search <query> | tag <id> <tags> | start <id> | finish <id> | remove <id> | stats | help"
+    }
+    return when (args[0]) {
+        "add" -> {
+            require(args.size >= 3) { "add requires title and author" }
+            val rawTags = args.getOrNull(3).orEmpty()
+            val tags = if (rawTags.isBlank()) emptySet() else rawTags.split(',').toSet()
+            val added = app.add(args[1], args[2], tags)
+            "Added #${added.id}"
+        }
+        "list" ->
+            app
+                .list(args.getOrNull(1)?.let(::parseStatus))
+                .joinToString("\n") {
+                    "#${it.id} [${it.status}] ${it.title} - ${it.author} ${it.tags}"
+                }.ifEmpty { "Reading list is empty." }
+        "search" ->
+            app
+                .search(args.getOrNull(1) ?: error("search requires query"))
+                .joinToString("\n") {
+                    "#${it.id} ${it.title} - ${it.author}"
+                }.ifEmpty { "No matches." }
+        "finish" -> {
+            app.finish(args.getOrNull(1)?.toLongOrNull() ?: error("finish requires numeric id"))
+            "Finished."
+        }
+        "tag" -> {
+            val id = args.getOrNull(1)?.toLongOrNull() ?: error("tag requires numeric id")
+            val tags = args.getOrNull(2)?.split(',')?.toSet() ?: error("tag requires comma-separated tags")
+            app.updateTags(id, tags)
+            "Tags updated."
+        }
+        "start" -> {
+            app.start(args.getOrNull(1)?.toLongOrNull() ?: error("start requires numeric id"))
+            "Started reading."
+        }
+        "remove" -> {
+            app.remove(args.getOrNull(1)?.toLongOrNull() ?: error("remove requires numeric id"))
+            "Removed."
+        }
+        "stats" -> app.stats().entries.joinToString("\n") { "${it.key}: ${it.value}" }
+        "help" -> "Commands: add, list [status], search, tag, start, finish, remove, stats, help"
+        else -> error("unknown command ${args[0]}")
     }
 }
 
